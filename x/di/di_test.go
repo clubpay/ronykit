@@ -1,6 +1,11 @@
 package di
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/clubpay/ronykit/x/datasource"
+	"go.uber.org/fx"
+)
 
 type testSettings struct {
 	DB struct {
@@ -72,5 +77,64 @@ func TestConfigSearchPath(t *testing.T) {
 	want = "/custom/config/dir/test_kind"
 	if got != want {
 		t.Errorf("ConfigSearchPath() with CONFIG_DIR = %q, want %q", got, want)
+	}
+}
+
+func provideRedis[S any](t *testing.T, set *S) datasource.RedisParams {
+	t.Helper()
+
+	var got datasource.RedisParams
+
+	app := fx.New(
+		fx.NopLogger,
+		fx.Supply(set),
+		ProvideRedisParams[S](),
+		fx.Populate(&got),
+	)
+	if err := app.Err(); err != nil {
+		t.Fatal(err)
+	}
+
+	return got
+}
+
+func TestProvideRedisParamsDBNumber(t *testing.T) {
+	type withDB struct {
+		Redis struct {
+			Host     string
+			Port     int
+			User     string
+			Pass     string
+			DBNumber int
+		}
+	}
+
+	var s withDB
+	s.Redis.Host = "redis.local"
+	s.Redis.Port = 6379
+	s.Redis.DBNumber = 48
+
+	if got := provideRedis(t, &s); got.DBNumber != 48 {
+		t.Fatalf("DBNumber = %d, want 48", got.DBNumber)
+	}
+}
+
+// Settings structs that predate the DBNumber field must keep working and stay on DB 0.
+func TestProvideRedisParamsWithoutDBNumber(t *testing.T) {
+	type withoutDB struct {
+		Redis struct {
+			Host string
+			Port int
+			User string
+			Pass string
+		}
+	}
+
+	var s withoutDB
+	s.Redis.Host = "redis.local"
+	s.Redis.Port = 6379
+
+	if got := provideRedis(t, &s); got.DBNumber != 0 || got.Host != "redis.local" {
+		t.Fatalf("got %+v, want DBNumber 0 and Host redis.local", got)
 	}
 }

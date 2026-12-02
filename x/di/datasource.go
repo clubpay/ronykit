@@ -32,6 +32,7 @@ func ProvideRedisParams[Settings any]() fx.Option {
 				Port:               getField[int](set, "Redis", "Port"),
 				User:               getField[string](set, "Redis", "User"),
 				Pass:               getField[string](set, "Redis", "Pass"),
+				DBNumber:           getOptionalField[int](set, "Redis", "DBNumber"),
 				TLS:                getOptionalField[bool](set, "Redis", "TLS"),
 				InsecureSkipVerify: getOptionalField[bool](set, "Redis", "InsecureSkipVerify"),
 			}
