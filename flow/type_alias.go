@@ -25,6 +25,10 @@ type (
 	// NewAPIKeyStaticCredentials, NewAPIKeyDynamicCredentials, or NewMTLSCredentials.
 	Credentials = client.Credentials
 
+	// MetricsHandler receives the metrics of the Temporal client and worker.
+	// Build one with NewOTelMetricsHandler.
+	MetricsHandler = client.MetricsHandler
+
 	// DataConverter serializes workflow and activity payloads.
 	DataConverter = converter.DataConverter
 	// FailureConverter maps Go errors to Temporal failures and back.

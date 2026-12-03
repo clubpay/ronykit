@@ -20,6 +20,8 @@ sdk.Start() // service Start(); sdk.Stop() on Shutdown
 
 Credentials: `flow.NewAPIKeyStaticCredentials`, `flow.NewAPIKeyDynamicCredentials`, or `flow.NewMTLSCredentials`. Do not import `go.temporal.io/sdk/client` to build them. Non-retryable activity failures use `flow.NewNonRetryableApplicationError`. Child close behavior uses `flow.ParentClosePolicyAbandon` (and the other `ParentClosePolicy*` constants).
 
+Metrics: set `MetricsHandler: flow.NewOTelMetricsHandler(nil)` in `flow.BackendConfig` to record the Temporal client and worker metrics (`temporal_*`) on the global OpenTelemetry meter that meterkit installs. Do not import `go.temporal.io/sdk/contrib/opentelemetry` to build one.
+
 - Workflows: `flow.NewWorkflow[REQ, RES, STATE](name, group, fn)` — orchestration only (timers, selectors, activities). No I/O.
 - Activities: `flow.NewActivity[REQ, RES, STATE](name, group, fn)` — side effects via `ctx.S()`.
 - Versioning: `ctx.GetVersion("v1", flow.DefaultVersion, 1)` — use `flow.DefaultVersion`, not `workflow.DefaultVersion`.
