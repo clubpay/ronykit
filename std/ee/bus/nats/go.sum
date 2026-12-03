@@ -1,5 +1,5 @@
-github.com/clubpay/ronykit/x/rkit v0.6.7 h1:Ik/Hocnla++X+40R/JaAKO5TAEyoZ5lv80bdzA3aQew=
-github.com/clubpay/ronykit/x/rkit v0.6.7/go.mod h1:eihIdwhZsVnoWBO/4FsnKPy21jkdFjFiqOqYbgNnDp4=
+github.com/clubpay/ronykit/x/rkit v0.6.8 h1:Ca9iszMKSvtOySEKyKUTR1sLi9AhoUy1YV7DfuXdBSk=
+github.com/clubpay/ronykit/x/rkit v0.6.8/go.mod h1:eihIdwhZsVnoWBO/4FsnKPy21jkdFjFiqOqYbgNnDp4=
 github.com/goccy/go-reflect v1.2.0 h1:O0T8rZCuNmGXewnATuKYnkL0xm6o8UNOJZd/gOkb9ms=
 github.com/goccy/go-reflect v1.2.0/go.mod h1:n0oYZn8VcV2CkWTxi8B9QjkCoq6GTtCEdfmR66YhFtE=
 github.com/jinzhu/copier v0.4.0 h1:w3ciUoD19shMCRargcpm0cm91ytaBhDvuRpz1ODO/U8=
