@@ -51,6 +51,10 @@ type BackendConfig struct {
 	Credentials      Credentials
 	Logger           Logger
 	WorkerOptions    WorkerOptions
+	// MetricsHandler receives the metrics of the Temporal client and worker
+	// (task latency, workflow and activity failures, poller counts). Nil
+	// records nothing. NewOTelMetricsHandler returns one for OpenTelemetry.
+	MetricsHandler MetricsHandler
 }
 
 // GroupMatcher selects which workflow and activity groups a backend registers.
@@ -71,6 +75,7 @@ var _ Backend = (*realBackend)(nil)
 
 type realBackend struct {
 	l     log.Logger
+	mh    client.MetricsHandler
 	cli   client.Client
 	nsCli client.NamespaceClient
 	creds client.Credentials
@@ -102,6 +107,7 @@ func NewBackend(cfg BackendConfig) (Backend, error) {
 
 	b := &realBackend{
 		l:        cfg.Logger,
+		mh:       cfg.MetricsHandler,
 		dc:       cfg.DataConverter,
 		fc:       fc,
 		creds:    cfg.Credentials,
@@ -155,6 +161,7 @@ func (r *realBackend) init() error {
 		FailureConverter:  r.fc,
 		Credentials:       r.creds,
 		Logger:            r.l,
+		MetricsHandler:    r.mh,
 	}
 
 	r.cli, err = client.NewLazyClient(clientOpt)
