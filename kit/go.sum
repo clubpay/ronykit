@@ -1,9 +1,9 @@
 github.com/clipperhouse/uax29/v2 v2.7.0 h1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJv2v7Vk=
 github.com/clipperhouse/uax29/v2 v2.7.0/go.mod h1:EFJ2TJMRUaplDxHKj1qAEhCtQPW2tJSwu5BF98AuoVM=
-github.com/clubpay/ronykit/x/p v0.5.8 h1:NTcX5ykkAlKtJUMCXoJ4N3Y3Q2LnD7D8WPduzN7GWJ8=
-github.com/clubpay/ronykit/x/p v0.5.8/go.mod h1:a5Kdr5T40Qb6xN/Bd8wze5MeFYgex/ZPXMehn1y6a0w=
-github.com/clubpay/ronykit/x/rkit v0.6.8 h1:Ca9iszMKSvtOySEKyKUTR1sLi9AhoUy1YV7DfuXdBSk=
-github.com/clubpay/ronykit/x/rkit v0.6.8/go.mod h1:eihIdwhZsVnoWBO/4FsnKPy21jkdFjFiqOqYbgNnDp4=
+github.com/clubpay/ronykit/x/p v0.5.9 h1:nj6wL7vLuRteIeswZOjZ+I/zgbFzHwj3Ngo3RHF8FN0=
+github.com/clubpay/ronykit/x/p v0.5.9/go.mod h1:a5Kdr5T40Qb6xN/Bd8wze5MeFYgex/ZPXMehn1y6a0w=
+github.com/clubpay/ronykit/x/rkit v0.6.9 h1:Poa/dWbsgItaLbwvWrvzY0az32wzsR+Ah4H8hS79JsI=
+github.com/clubpay/ronykit/x/rkit v0.6.9/go.mod h1:eihIdwhZsVnoWBO/4FsnKPy21jkdFjFiqOqYbgNnDp4=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
 github.com/goccy/go-json v0.12.0 h1:pD+oWouAiz4yruwXIt/iT+lOMeyhr1aTtxzaMP/RgVI=
 github.com/goccy/go-json v0.12.0/go.mod h1:3NdmfEkZlB7YI5UFw/qdFKq8XN1aiWR0YyRPWZNQltY=
