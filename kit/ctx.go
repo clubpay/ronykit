@@ -103,6 +103,11 @@ func (ctx *Context) reset() {
 	}
 
 	ctx.forwarded = false
+	// A pooled context must not carry the last request's error or remote
+	// execution timeout into the next request: HasError would report an
+	// error that the new request never had.
+	ctx.err = nil
+	ctx.rxt = 0
 	ctx.serviceName = ctx.serviceName[:0]
 	ctx.contractID = ctx.contractID[:0]
 	ctx.route = ctx.route[:0]
