@@ -1,11 +1,11 @@
 github.com/clipperhouse/uax29/v2 v2.7.0 h1:+gs4oBZ2gPfVrKPthwbMzWZDaAFPGYK72F0NJv2v7Vk=
 github.com/clipperhouse/uax29/v2 v2.7.0/go.mod h1:EFJ2TJMRUaplDxHKj1qAEhCtQPW2tJSwu5BF98AuoVM=
-github.com/clubpay/ronykit/kit v0.27.8 h1:ZyOSLZ4wmIjlMgfXKoHI1JUqOyf9P3xP09fYOjKqxV4=
-github.com/clubpay/ronykit/kit v0.27.8/go.mod h1:Oq7vTHSv9fzmLMnB956/k7KkQl0jExJij3kTT5EKS6M=
-github.com/clubpay/ronykit/x/p v0.5.8 h1:NTcX5ykkAlKtJUMCXoJ4N3Y3Q2LnD7D8WPduzN7GWJ8=
-github.com/clubpay/ronykit/x/p v0.5.8/go.mod h1:a5Kdr5T40Qb6xN/Bd8wze5MeFYgex/ZPXMehn1y6a0w=
-github.com/clubpay/ronykit/x/rkit v0.6.8 h1:Ca9iszMKSvtOySEKyKUTR1sLi9AhoUy1YV7DfuXdBSk=
-github.com/clubpay/ronykit/x/rkit v0.6.8/go.mod h1:eihIdwhZsVnoWBO/4FsnKPy21jkdFjFiqOqYbgNnDp4=
+github.com/clubpay/ronykit/kit v0.27.9 h1:aBOsx/zr5bSDE9Kc2zXQbj2LCmPxqjJdAiT2oFll1Zg=
+github.com/clubpay/ronykit/kit v0.27.9/go.mod h1:COhfp/uE+SZ5rPqBQ27tcLR6HnW4Pz4jUGEdxb5RSr4=
+github.com/clubpay/ronykit/x/p v0.5.9 h1:nj6wL7vLuRteIeswZOjZ+I/zgbFzHwj3Ngo3RHF8FN0=
+github.com/clubpay/ronykit/x/p v0.5.9/go.mod h1:a5Kdr5T40Qb6xN/Bd8wze5MeFYgex/ZPXMehn1y6a0w=
+github.com/clubpay/ronykit/x/rkit v0.6.9 h1:Poa/dWbsgItaLbwvWrvzY0az32wzsR+Ah4H8hS79JsI=
+github.com/clubpay/ronykit/x/rkit v0.6.9/go.mod h1:eihIdwhZsVnoWBO/4FsnKPy21jkdFjFiqOqYbgNnDp4=
 github.com/go-www/silverlining v1.3.3 h1:JNt561V3tvXBD0sw/slQP5UhvADeVxXN0AnT9WiG0yA=
 github.com/go-www/silverlining v1.3.3/go.mod h1:eh9Fljz24Qn4zHyXInelstw4c89RqlS8R0s7oKtBdJw=
 github.com/gobwas/httphead v0.1.0 h1:exrUm0f4YX0L7EBwZHuCF4GDp8aJfVeBrlLQrs6NqWU=
