@@ -56,6 +56,7 @@ type bundle struct {
 	predicateKey  string
 	rpcInFactory  kit.IncomingRPCFactory
 	rpcOutFactory kit.OutgoingRPCFactory
+	routeFilter   func(svc, contractID string) bool
 }
 
 var _ kit.Gateway = (*bundle)(nil)
@@ -137,6 +138,10 @@ type routeData struct {
 func (b *bundle) Register(
 	svcName, contractID string, enc kit.Encoding, sel kit.RouteSelector, input, _ kit.Message,
 ) {
+	if b.routeFilter != nil && !b.routeFilter(svcName, contractID) {
+		return
+	}
+
 	b.registerRPC(svcName, contractID, enc, sel, input)
 	b.registerREST(svcName, contractID, enc, sel, input)
 }
