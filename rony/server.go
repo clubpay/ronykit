@@ -32,6 +32,10 @@ func NewServer(opts ...ServerOption) *Server {
 }
 
 func (s *Server) initEdge() error {
+	if err := s.cfg.validateListeners(); err != nil {
+		return err
+	}
+
 	var extraGateway []fasthttp.Option
 
 	if s.cfg.serveDocsPath != "" {

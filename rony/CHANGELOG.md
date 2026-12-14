@@ -12,6 +12,7 @@ All notable changes to the `rony` module are documented here.
 
 ### Added
 
+- **Named listeners** — `WithListener(name, addr)` adds another HTTP gateway with the default gateway's settings, without API docs, `WithServerFS`, or the reverse proxy. `OnListener(names...)` (unary), `StreamOnListener(names...)`, and `RelayOnListener(names...)` bind a route to named listeners; `DefaultListener` keeps it on the default listener too. A named listener serves only its bound routes, and unbound routes stay on the default listener. `Start` returns an error for a binding to an unknown listener, and for an empty, reserved, or duplicate listener name or an empty address. Servers without `WithListener` build one gateway with the same options as before.
 - **`RelayCtx`** and **`SRelayCtx`** — relay-only handler context (no envelope output helpers). Exposes `Relay()`, `InputBody()`, `RESTConn()`, `IsWebSocketUpgrade()`.
 - **`WithRelay`** setup option and **`registerRelay`** registration path (`setup_relay.go`). Separate from `WithUnary` / `WithRawUnary`; success never auto-`Send()`s a JSON envelope.
 - Route helpers: **`RelayALL`**, **`RelayGET`**, **`RelayPOST`**, etc., plus **`RelayMiddleware`**, **`RelayDecoder`**, **`RelayName`**, **`RelayDeprecated`**.

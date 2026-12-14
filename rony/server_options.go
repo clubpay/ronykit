@@ -19,11 +19,21 @@ const (
 )
 
 type serverConfig struct {
-	serverName  string
-	version     string
-	services    map[string]*desc.Service
-	edgeOpts    []kit.Option
+	serverName string
+	version    string
+	services   map[string]*desc.Service
+	edgeOpts   []kit.Option
+	// gatewayOpts apply to the default gateway and to every named listener.
 	gatewayOpts []fasthttp.Option
+	// defaultGatewayOpts apply to the default gateway only: its address,
+	// served file systems and the reverse proxy.
+	defaultGatewayOpts []fasthttp.Option
+
+	listeners        []listenerConfig
+	listenerBindings []*listenerBinding
+	// boundContracts maps a contract ID to the listeners it is bound to.
+	// See gateways for its lifecycle.
+	boundContracts map[string][]string
 
 	serveDocsPath string
 	serveDocsUI   docUI
@@ -75,14 +85,37 @@ func (cfg *serverConfig) Gateways() []kit.Gateway {
 }
 
 func (cfg *serverConfig) gateways(extra ...fasthttp.Option) []kit.Gateway {
-	opts := cfg.gatewayOpts
-	if len(extra) > 0 {
-		opts = append(append([]fasthttp.Option{}, cfg.gatewayOpts...), extra...)
+	// Contract IDs are known only once kit builds the services, which happens
+	// after the gateways are created. listenerBinding.Wrap fills this table
+	// during that build, and the route filters read it when the edge server
+	// registers the routes. A fresh table per call keeps Start/Stop/Start clean.
+	bound := map[string][]string{}
+	cfg.boundContracts = bound
+
+	opts := make([]fasthttp.Option, 0, len(cfg.gatewayOpts)+len(cfg.defaultGatewayOpts)+len(extra)+1)
+	opts = append(opts, cfg.gatewayOpts...)
+	opts = append(opts, cfg.defaultGatewayOpts...)
+	opts = append(opts, extra...)
+
+	if len(cfg.listeners) == 0 {
+		return []kit.Gateway{fasthttp.MustNew(opts...)}
 	}
 
-	return []kit.Gateway{
-		fasthttp.MustNew(opts...),
+	opts = append(opts, fasthttp.WithRouteFilter(defaultListenerFilter(bound)))
+	gws := make([]kit.Gateway, 0, 1+len(cfg.listeners))
+	gws = append(gws, fasthttp.MustNew(opts...))
+
+	for _, l := range cfg.listeners {
+		lOpts := make([]fasthttp.Option, 0, len(cfg.gatewayOpts)+2)
+		lOpts = append(lOpts, cfg.gatewayOpts...)
+		lOpts = append(lOpts,
+			fasthttp.Listen(l.addr),
+			fasthttp.WithRouteFilter(namedListenerFilter(bound, l.name)),
+		)
+		gws = append(gws, fasthttp.MustNew(lOpts...))
 	}
+
+	return gws
 }
 
 type ServerOption func(cfg *serverConfig)
@@ -97,9 +130,10 @@ func WithCORS(cors CORSConfig) ServerOption {
 	}
 }
 
+// Listen sets the address of the default listener.
 func Listen(addr string) ServerOption {
 	return func(cfg *serverConfig) {
-		cfg.gatewayOpts = append(cfg.gatewayOpts, fasthttp.Listen(addr))
+		cfg.defaultGatewayOpts = append(cfg.defaultGatewayOpts, fasthttp.Listen(addr))
 	}
 }
 
@@ -144,9 +178,10 @@ func WithWebsocketEndpoint(endpoint string) ServerOption {
 	}
 }
 
+// WithReverseProxy serves a reverse proxy on the default listener.
 func WithReverseProxy(path string, opt ...proxy.Option) ServerOption {
 	return func(cfg *serverConfig) {
-		cfg.gatewayOpts = append(cfg.gatewayOpts, fasthttp.WithReverseProxy(path, opt...))
+		cfg.defaultGatewayOpts = append(cfg.defaultGatewayOpts, fasthttp.WithReverseProxy(path, opt...))
 	}
 }
 
@@ -216,9 +251,10 @@ func UseScalarUI() ServerOption {
 	}
 }
 
+// WithServerFS serves fs under path on the default listener.
 func WithServerFS(path, root string, fs fs.FS) ServerOption {
 	return func(cfg *serverConfig) {
-		cfg.gatewayOpts = append(cfg.gatewayOpts, fasthttp.WithServeFS(path, root, fs))
+		cfg.defaultGatewayOpts = append(cfg.defaultGatewayOpts, fasthttp.WithServeFS(path, root, fs))
 	}
 }
 

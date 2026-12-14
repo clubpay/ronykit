@@ -92,6 +92,7 @@ func registerUnary[IN, OUT Message, S State[A], A Action](
 		c.AddRoute(route)
 	}
 
+	setupCtx.cfg.bindListeners(setupCtx.name, c, cfg.Listeners)
 	setupCtx.cfg.getService(setupCtx.name).AddContract(c)
 }
 
@@ -159,6 +160,7 @@ func registerRawUnary[IN Message, S State[A], A Action](
 		c.AddRoute(desc.Route(s.Name, s.Selector))
 	}
 
+	setupCtx.cfg.bindListeners(setupCtx.name, c, cfg.Listeners)
 	setupCtx.cfg.getService(setupCtx.name).AddContract(c)
 }
 
@@ -334,6 +336,7 @@ type unaryConfig struct {
 	Headers           []desc.Header
 	InputMetaOptions  []desc.MessageMetaOption
 	OutputMetaOptions []desc.MessageMetaOption
+	Listeners         []string
 }
 
 func genUnaryConfig(opt ...UnaryOption) unaryConfig {

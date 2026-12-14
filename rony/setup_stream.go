@@ -60,6 +60,7 @@ func registerStream[IN, OUT Message, S State[A], A Action](
 	c.In(&in, cfg.InputMetaOptions...).
 		Out(&out, cfg.OutputMetaOptions...)
 
+	setupCtx.cfg.bindListeners(setupCtx.name, c, cfg.Listeners)
 	setupCtx.cfg.getService(setupCtx.name).AddContract(c)
 }
 
@@ -113,6 +114,7 @@ type streamConfig struct {
 	Selectors         []streamSelectorConfig
 	InputMetaOptions  []desc.MessageMetaOption
 	OutputMetaOptions []desc.MessageMetaOption
+	Listeners         []string
 }
 
 func genStreamConfig(opt ...StreamOption) streamConfig {
