@@ -85,6 +85,17 @@ func WithCustomRPC(in kit.IncomingRPCFactory, out kit.OutgoingRPCFactory) Option
 	}
 }
 
+// WithRouteFilter sets a filter that decides which contracts this gateway serves.
+// Register skips a route when filter returns false, so requests for it get 404
+// (REST) or kit.ErrNoHandler (RPC). The filter runs once per route at
+// registration, never per request. A nil filter, the default, registers every
+// route. If the option is given more than once, the last filter wins.
+func WithRouteFilter(filter func(svc, contractID string) bool) Option {
+	return func(b *bundle) {
+		b.routeFilter = filter
+	}
+}
+
 func WithDisableHeaderNamesNormalizing() Option {
 	return func(b *bundle) {
 		b.srv.DisableHeaderNamesNormalizing = true

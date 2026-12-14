@@ -31,6 +31,8 @@ rony.Setup(srv, "items", rony.EmptyState(), itemsmod.App().Desc())
   path: `rony.RelayALL`, not `rony.ANY` (it does not exist). Unary catch-all is `rony.ALL`.
 - Static path → fixed upstream at gateway start → `rony.WithReverseProxy`.
 - Docs on the server → `rony.WithAPIDocs(path)`. Standalone generator → `packages/apidoc`.
+- Internal-only routes on a second port → `rony.WithListener(name, addr)` on the server, `rony.OnListener(name)` on the route
+  (`StreamOnListener` / `RelayOnListener` for streams and relays). Unbound routes stay on `rony.Listen`.
 - Client stubs → `rony.GenerateStub` (read `packages/stub`).
 
 Do **not** build `kit.Contract` / `desc.Service` by hand in scaffolded `api/` handlers. Do **not** call `rony.Setup` from `Desc()`.

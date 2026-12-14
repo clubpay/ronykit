@@ -71,6 +71,7 @@ func registerRelay[S State[A], A Action](
 		c.AddRoute(route)
 	}
 
+	setupCtx.cfg.bindListeners(setupCtx.name, c, cfg.Listeners)
 	setupCtx.cfg.getService(setupCtx.name).AddContract(c)
 }
 
@@ -142,6 +143,7 @@ func RelayDeprecated(deprecated bool) RelaySelectorOption {
 type relayConfig struct {
 	Selectors   []relaySelectorConfig
 	Middlewares []StatelessMiddleware
+	Listeners   []string
 }
 
 type RelayOption func(*relayConfig)
