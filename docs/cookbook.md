@@ -17,6 +17,7 @@ Use these RonyKIT patterns to build APIs. The examples come from production serv
 - [Health check](#health-check)
 - [Webhooks with custom decoders](#webhooks-with-custom-decoders)
 - [CORS and server bootstrap](#cors-and-server-bootstrap)
+- [Internal routes on a separate port](#internal-routes-on-a-separate-port)
 - [Stub generation for service communication](#stub-generation-for-service-communication)
 - [Observability](#observability)
 - [Panic recovery](#panic-recovery)
@@ -617,6 +618,37 @@ srv := rony.NewServer(
 	}),
 )
 ```
+
+## Internal routes on a separate port
+
+Serve internal-only routes on a second port that a network policy can restrict. `rony.WithListener` adds a named listener, and `rony.OnListener` binds a route to it:
+
+```go
+srv := rony.NewServer(
+	rony.Listen(":8080"),                   // default listener
+	rony.WithListener("internal", ":8091"), // named listener
+	rony.WithAPIDocs("/docs"),              // served on :8080 only
+)
+
+rony.Setup(srv, "Accounts", rony.EmptyState(),
+	// Default listener only (no binding).
+	rony.WithUnary(svc.GetProfile, rony.GET("/v1/profile")),
+	// Internal listener only.
+	rony.WithUnary(svc.RotateKeys, rony.POST("/internal/keys/rotate"),
+		rony.OnListener("internal"),
+	),
+	// Both listeners.
+	rony.WithUnary(Healthz, rony.GET("/healthz"),
+		rony.OnListener(rony.DefaultListener, "internal"),
+	),
+)
+```
+
+- A named listener shares the default listener's gateway settings (CORS, server name, buffer and body sizes, compression, predicate key, websocket endpoint, custom RPC). It does not serve the API docs, `WithServerFS` file systems, or `WithReverseProxy`.
+- A named listener serves only the routes bound to it. Other requests get `404`.
+- Routes without a binding stay on the default listener. Add `rony.DefaultListener` to keep a bound route there too.
+- Use `rony.StreamOnListener` with `WithStream` and `rony.RelayOnListener` with `WithRelay`.
+- `Start` returns an error if a route is bound to a listener that was not added with `WithListener`.
 
 ## Stub generation for service communication
 

@@ -511,6 +511,7 @@ For integration tests, use generated Go client stubs to call endpoints.
 | Option | Purpose |
 |--------|---------|
 | `Listen(":8080")` | Set the HTTP gateway bind address |
+| `WithListener("internal", ":8091")` | Add a named listener that serves only routes bound with `OnListener` |
 | `WithServerName("name")` | Set the server name in documentation and logs |
 | `WithVersion("v1.0.0")` | Set the API version |
 | `WithCORS(config)` | Configure cross-origin resource sharing |
