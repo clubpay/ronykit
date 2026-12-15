@@ -343,6 +343,21 @@ func (hc *RESTCtx) GetUncompressedBody() ([]byte, error) {
 	return hc.res.BodyUncompressed()
 }
 
+// GetUncompressedBodyWithLimit is like GetUncompressedBody, but it stops
+// with an error (fasthttp.ErrBodyTooLarge) when the decompressed body is
+// larger than maxBodySize bytes. Use it when a small compressed body from
+// the server could expand to a very large buffer.
+//
+// The limit applies only to decompression: a body without Content-Encoding
+// is returned as is. If maxBodySize <= 0, no limit is applied.
+func (hc *RESTCtx) GetUncompressedBodyWithLimit(maxBodySize int) ([]byte, error) {
+	if hc.err != nil {
+		return nil, hc.err
+	}
+
+	return hc.res.BodyUncompressedWithLimit(maxBodySize)
+}
+
 // ReadResponseBody reads the response body to the provided writer.
 // It MUST be called after Run or AutoRun.
 func (hc *RESTCtx) ReadResponseBody(w io.Writer) *RESTCtx {

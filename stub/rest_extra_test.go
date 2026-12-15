@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"mime/multipart"
 	"net"
 	"net/http"
@@ -169,6 +170,70 @@ func TestRESTCtxCompressedResponses(t *testing.T) {
 	copyBody := ctx.CopyBody(nil)
 	if len(copyBody) == 0 {
 		t.Fatal("expected copied body")
+	}
+}
+
+func TestRESTCtxGetUncompressedBodyWithLimit(t *testing.T) {
+	large := strings.Repeat("a", 4096)
+
+	host, stop := startFastHTTPServer(t, func(ctx *fasthttp.RequestCtx) {
+		switch string(ctx.Path()) {
+		case "/gzip-small":
+			ctx.Response.Header.SetContentEncoding("gzip")
+			_, _ = fasthttp.WriteGzip(ctx.Response.BodyWriter(), []byte("hello"))
+		case "/gzip-large":
+			ctx.Response.Header.SetContentEncoding("gzip")
+			_, _ = fasthttp.WriteGzip(ctx.Response.BodyWriter(), []byte(large))
+		default:
+			ctx.SetBodyString(large)
+		}
+	})
+	defer stop()
+
+	tests := []struct {
+		name    string
+		path    string
+		limit   int
+		want    string
+		wantErr error
+	}{
+		{name: "gzip within limit", path: "/gzip-small", limit: 1024, want: "hello"},
+		{name: "gzip over limit", path: "/gzip-large", limit: 1024, wantErr: fasthttp.ErrBodyTooLarge},
+		{name: "gzip with no limit", path: "/gzip-large", limit: 0, want: large},
+		{name: "plain body is not limited", path: "/plain", limit: 1024, want: large},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := New(host).REST().GET(tt.path).Run(context.Background())
+			defer ctx.Release()
+
+			body, err := ctx.GetUncompressedBodyWithLimit(tt.limit)
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("expected %v, got %v", tt.wantErr, err)
+				}
+				if body != nil {
+					t.Fatalf("expected no body, got %d bytes", len(body))
+				}
+
+				return
+			}
+
+			if err != nil || string(body) != tt.want {
+				t.Fatalf("unexpected body: %v, %d bytes", err, len(body))
+			}
+		})
+	}
+}
+
+func TestRESTCtxGetUncompressedBodyWithLimitKeepsRunError(t *testing.T) {
+	ctx := New("127.0.0.1:1").REST().GET("/").Run(context.Background())
+	defer ctx.Release()
+
+	body, err := ctx.GetUncompressedBodyWithLimit(1024)
+	if err == nil || body != nil {
+		t.Fatalf("expected the run error and no body, got %v, %d bytes", err, len(body))
 	}
 }
 
