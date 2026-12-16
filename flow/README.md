@@ -65,6 +65,19 @@ backend, err := flow.NewBackend(flow.BackendConfig{
 
 `NewAPIKeyDynamicCredentials` calls a function on every request so the key can rotate without reconnecting. `NewMTLSCredentials` authenticates with a client certificate. Leave `Credentials` unset for a local server that does not require auth.
 
+API key credentials turn TLS on when `Secure` is false. Set `TLSDisabled` to send them over a plaintext connection, for example to an in-cluster Temporal frontend; it cannot be combined with `Secure`. `NewBackend` describes the namespace and registers it when it is missing, with the same connection and credentials as the client. Set `SkipNamespaceRegistration` when the namespace is managed elsewhere.
+
+```go
+backend, err := flow.NewBackend(flow.BackendConfig{
+	HostPort:                  "temporal-frontend:7233",
+	TLSDisabled:               true,
+	SkipNamespaceRegistration: true,
+	Namespace:                 "agents",
+	TaskQueue:                 "agent-tasks",
+	Credentials:               flow.NewAPIKeyDynamicCredentials(tokenSource),
+})
+```
+
 Worker deployment versioning is configured on `WorkerOptions`. `UseVersioning` and `Version` are set together. Set `DefaultVersioningBehavior` or every workflow must declare a behavior, or registration fails.
 
 ```go
@@ -624,7 +637,7 @@ sdk := flow.NewSDK(flow.SDKConfig{
 })
 ```
 
-`Start()` migrates schedulers from the old backend to the new backend in the background. `Stop()` cancels the migration and waits for it to finish. Old workflows continue on the deprecating backend until completion. Use `SchedulerMigrator` directly for manual control:
+`Start()` migrates schedulers from the old backend to the new backend in the background. `Stop()` cancels the migration and waits for it to finish. Old workflows continue on the deprecating backend until completion. `SDK.Signal` sends to the deprecating backend when the default backend reports the workflow as not found. Use `SchedulerMigrator` directly for manual control:
 
 ```go
 m := flow.NewSchedulerMigrator(oldBackend, newBackend)
