@@ -667,8 +667,21 @@ func (sdk *SDK) DescribeWorkflowExecution(
 	return &DescribeWorkflowExecutionResponse{Response: workflowData}, nil
 }
 
+// Signal sends a signal to the latest run of workflowID. When the SDK has a
+// DeprecatingBackend and the default backend does not know the workflow, the
+// signal goes to the deprecating backend, where workflows started before the
+// migration still run.
 func (sdk *SDK) Signal(ctx context.Context, workflowID, signalName string, arg any) error {
-	return sdk.b.Client().SignalWorkflow(ctx, workflowID, "", signalName, arg)
+	err := sdk.b.Client().SignalWorkflow(ctx, workflowID, "", signalName, arg)
+	if sdk.old == nil {
+		return err
+	}
+
+	if _, ok := errors.AsType[*serviceerror.NotFound](err); ok {
+		return sdk.old.Client().SignalWorkflow(ctx, workflowID, "", signalName, arg)
+	}
+
+	return err
 }
 
 type CloneWorkflowRequest struct {
