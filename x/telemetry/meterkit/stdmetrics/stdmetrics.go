@@ -81,9 +81,10 @@ func New(set *meterkit.Set, prefix string, opt ...Options) *Standard {
 		prefix: prefix,
 		Server: HTTPServer{
 			duration: set.Histogram(meterkit.Def{
-				Name:             "http_server_request_duration",
-				Unit:             meterkit.Seconds,
-				Desc:             "Time to serve an inbound request, by route, method, and status class. Its count is the request rate.",
+				Name: "http_server_request_duration",
+				Unit: meterkit.Seconds,
+				Desc: "Time to serve an inbound request, by route, method, and status class. " +
+					"Its count is the request rate.",
 				Labels:           []meterkit.Label{route, methodLabel, statusLabel},
 				Buckets:          meterkit.BucketsRPC,
 				Owner:            Owner,
@@ -102,9 +103,10 @@ func New(set *meterkit.Set, prefix string, opt ...Options) *Standard {
 		},
 		Client: HTTPClient{
 			duration: set.Histogram(meterkit.Def{
-				Name:             "http_client_request_duration",
-				Unit:             meterkit.Seconds,
-				Desc:             "Time of an outbound request, by called service and status class. A failed connection has the status class other.",
+				Name: "http_client_request_duration",
+				Unit: meterkit.Seconds,
+				Desc: "Time of an outbound request, by called service and status class. " +
+					"A failed connection has the status class other.",
 				Labels:           []meterkit.Label{peer, statusLabel},
 				Buckets:          meterkit.BucketsExternal,
 				Owner:            Owner,

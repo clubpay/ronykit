@@ -282,26 +282,19 @@ func TestSouthBridgeOnMessage(t *testing.T) {
 	}
 
 	carrier := newEnvelopeCarrier(outgoingCarrier, "sid", "origin", "target")
-	called := false
+	called := make(chan struct{})
 	conn := sb.createSenderConn(carrier, 0, func(_ *envelopeCarrier) {
-		called = true
+		close(called)
 	})
 
 	var buf bytes.Buffer
 	_ = defaultMessageCodec.Encode(&envelopeCarrier{Kind: outgoingCarrier, SessionID: "sid"}, &buf)
 	sb.OnMessage(buf.Bytes())
 
-	deadline := time.After(200 * time.Millisecond)
-	for {
-		if called {
-			break
-		}
-		select {
-		case <-deadline:
-			t.Fatal("timeout waiting for callback")
-		default:
-			time.Sleep(5 * time.Millisecond)
-		}
+	select {
+	case <-called:
+	case <-time.After(200 * time.Millisecond):
+		t.Fatal("timeout waiting for callback")
 	}
 
 	if err := conn.handleCarrier(sb, &envelopeCarrier{Kind: eofCarrier}); err != nil {
