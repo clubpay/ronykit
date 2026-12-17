@@ -20,10 +20,11 @@ const (
 var noExecuteArg = kit.ExecuteArg{}
 
 type bundle struct {
-	listen string
-	l      kit.Logger
-	eh     gnet.EventHandler
-	d      kit.GatewayDelegate
+	listen             string
+	l                  kit.Logger
+	eh                 gnet.EventHandler
+	d                  kit.GatewayDelegate
+	cancelOnDisconnect bool
 
 	predicateKey  string
 	routes        map[string]*routeData
@@ -73,6 +74,12 @@ func (b *bundle) Register(
 }
 
 func (b *bundle) Dispatch(ctx *kit.Context, in []byte) (kit.ExecuteArg, error) {
+	if b.cancelOnDisconnect {
+		if err := ctx.CancelWhenClientLeaves(); err != nil {
+			return noExecuteArg, err
+		}
+	}
+
 	if len(in) == 0 {
 		return noExecuteArg, kit.ErrDecodeIncomingContainerFailed
 	}

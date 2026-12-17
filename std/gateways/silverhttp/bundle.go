@@ -36,6 +36,9 @@ type bundle struct {
 	connPool sync.Pool
 	cors     *cors
 	httpMux  *httpmux.Mux
+
+	trackDisconnect    bool
+	cancelOnDisconnect bool
 }
 
 var _ kit.Gateway = (*bundle)(nil)
@@ -80,7 +83,7 @@ func (b *bundle) Start(ctx context.Context, cfg kit.GatewayStartConfig) error {
 	}
 
 	go func() {
-		err = b.srv.Serve(ln)
+		err = b.srv.Serve(b.listener(ln))
 		if err != nil {
 			b.l.Errorf("[Gateway][silverhttp] got error on serving: %v", err)
 			panic(err)
@@ -147,6 +150,12 @@ func (b *bundle) Subscribe(d kit.GatewayDelegate) {
 }
 
 func (b *bundle) Dispatch(ctx *kit.Context, in []byte) (kit.ExecuteArg, error) {
+	if b.cancelOnDisconnect {
+		if err := ctx.CancelWhenClientLeaves(); err != nil {
+			b.l.Errorf("[Gateway][silverhttp] cannot watch client disconnect: %v", err)
+		}
+	}
+
 	switch ctx.Conn().(type) {
 	case *httpConn:
 		return b.httpDispatch(ctx, in)

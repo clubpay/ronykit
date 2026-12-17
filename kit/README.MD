@@ -9,6 +9,7 @@ Use Kit for custom protocols, custom gateway or cluster implementations, and dir
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [Kit components](#kit-components)
+- [Client disconnect cancellation](#client-disconnect-cancellation)
 - [Kit storage layers](#kit-storage-layers)
 - [Kit standard implementations](#kit-standard-implementations)
 
@@ -116,6 +117,50 @@ A cluster defines how EdgeServer instances share data. This bundle is optional. 
 ### 6. EdgeServer
 
 The EdgeServer connects the RonyKIT components into a running server.
+
+## Client disconnect cancellation
+
+By default, a disconnect does not cancel `ctx.Context()`. No socket watch or
+cancel context is created. To opt in for one handler, call this before passing
+its context to a database, HTTP client, or other cancelable operation:
+
+```go
+if err := ctx.CancelWhenClientLeaves(); err != nil {
+    // The transport cannot report disconnects. Decide whether to proceed.
+    return nil, err
+}
+return service.Lookup(ctx.Context(), req)
+```
+
+This example uses a typed `rony` handler. The same method is available on
+`*kit.Context`. It preserves the current values and deadline. Calls are
+idempotent. Contexts obtained earlier are unchanged. Derive any replacement
+context from `ctx.Context()` to keep the signal.
+
+To enable cancellation before tracing and middleware for every request, pass
+`rony.WithCancelOnDisconnect()` to `rony.NewServer` (all listeners) or use the
+gateway option directly, for example:
+
+```go
+gw := fasthttp.MustNew(fasthttp.Listen(":8080"), fasthttp.WithCancelOnDisconnect())
+```
+
+- FastHTTP and SilverHTTP use one shared Linux epoll waiter. It observes TCP
+  errors and peer write-side closes (including half-closes) without reading
+  request data. A reverse proxy must propagate the disconnect upstream.
+  If a socket cannot be watched, the HTTP gateway logs the error and continues;
+  the handler method returns the error instead.
+- For per-handler opt-in on SilverHTTP alone, supply `silverhttp.WithDisconnectTracking()`
+  to expose the socket. `silverhttp.WithCancelOnDisconnect()` includes this.
+- FastHTTP WebSockets and FastWS use the connection close event. MCP uses the
+  SDK tool-call cancellation signal, not the lifetime of an individual HTTP
+  stream. Each gateway accepts `WithCancelOnDisconnect()`.
+
+When the handler chain returns normally, Kit removes the watch without
+canceling the context. A later request on the same connection is independent.
+Do not retain pooled Kit objects after return. Cancellation is cooperative:
+it does not interrupt code that ignores the context, undo writes, or forward
+cancellation automatically through a cluster or proxy. Keep timeouts in place.
 
 ## Kit storage layers
 

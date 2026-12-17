@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/clubpay/ronykit/kit"
+	"github.com/clubpay/ronykit/kit/disconnect"
 	"github.com/clubpay/ronykit/x/rkit"
 
 	"github.com/fasthttp/websocket"
@@ -11,6 +12,7 @@ import (
 
 type wsConn struct {
 	rkit.SpinLock
+	disconnect.Signal
 
 	kv            map[string]string
 	id            uint64
@@ -25,6 +27,7 @@ var (
 )
 
 func (w *wsConn) Close() {
+	w.Disconnect()
 	w.Lock()
 	_ = w.c.SetReadDeadline(time.Now())
 	w.c = nil

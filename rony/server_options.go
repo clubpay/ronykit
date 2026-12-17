@@ -178,6 +178,14 @@ func WithWebsocketEndpoint(endpoint string) ServerOption {
 	}
 }
 
+// WithCancelOnDisconnect enables disconnect cancellation on all listeners.
+// For individual requests, use BaseCtx.CancelWhenClientLeaves instead.
+func WithCancelOnDisconnect() ServerOption {
+	return func(cfg *serverConfig) {
+		cfg.gatewayOpts = append(cfg.gatewayOpts, fasthttp.WithCancelOnDisconnect())
+	}
+}
+
 // WithReverseProxy serves a reverse proxy on the default listener.
 func WithReverseProxy(path string, opt ...proxy.Option) ServerOption {
 	return func(cfg *serverConfig) {

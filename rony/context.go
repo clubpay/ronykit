@@ -59,6 +59,12 @@ func (c *BaseCtx[S, A]) Context() context.Context {
 	return c.ctx.Context()
 }
 
+// CancelWhenClientLeaves opts this request into disconnect cancellation.
+// Call it before passing Context() to downstream work.
+func (c *BaseCtx[S, A]) CancelWhenClientLeaves() error {
+	return c.ctx.CancelWhenClientLeaves()
+}
+
 func (c *BaseCtx[S, A]) Route() string {
 	return c.ctx.Route()
 }

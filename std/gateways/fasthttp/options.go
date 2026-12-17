@@ -13,6 +13,12 @@ import (
 
 type Option func(b *bundle)
 
+// WithCancelOnDisconnect links in-flight handlers to the peer's disconnect.
+// HTTP requires a Linux socket; WebSockets use the connection close event.
+func WithCancelOnDisconnect() Option {
+	return func(b *bundle) { b.cancelOnDisconnect = true }
+}
+
 func SuperFast() Option {
 	return func(b *bundle) {
 		b.utils = speedUtil()

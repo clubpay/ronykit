@@ -29,7 +29,8 @@ type bundle struct {
 	websiteURL   string
 	instructions string
 
-	transport Transport
+	transport          Transport
+	cancelOnDisconnect bool
 
 	addr string
 	ln   net.Listener
@@ -271,10 +272,11 @@ func (b *bundle) getHandler(rd routeData) mcp.ToolHandler {
 		req = normalizedReq
 
 		conn := &toolConn{
-			id:  b.nextConnID.Add(1),
-			rd:  rd,
-			req: req,
-			res: &mcp.CallToolResult{},
+			call: ctx,
+			id:   b.nextConnID.Add(1),
+			rd:   rd,
+			req:  req,
+			res:  &mcp.CallToolResult{},
 		}
 
 		b.d.OnOpen(conn)
@@ -336,6 +338,12 @@ func (b *bundle) Subscribe(d kit.GatewayDelegate) {
 
 func (b *bundle) Dispatch(ctx *kit.Context, in []byte) (kit.ExecuteArg, error) {
 	conn := ctx.Conn().(*toolConn)
+
+	if b.cancelOnDisconnect {
+		if err := ctx.CancelWhenClientLeaves(); err != nil {
+			return kit.ExecuteArg{}, err
+		}
+	}
 
 	m := conn.rd.factory()
 

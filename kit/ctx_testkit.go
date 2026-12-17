@@ -104,6 +104,8 @@ func (testCtx *TestContext) RunWithConn(conn Conn) error {
 
 func (testCtx *TestContext) run(conn Conn) error {
 	ctx := newContext(&testCtx.ls)
+	defer ctx.stopDisconnectWatch()
+
 	ctx.conn = conn
 	ctx.in = newEnvelope(ctx, conn, false)
 	ctx.in.

@@ -71,11 +71,16 @@ func (gw *gateway) OnOpen(c gnet.Conn) (out []byte, action gnet.Action) {
 func (gw *gateway) OnClose(c gnet.Conn, _ error) (action gnet.Action) {
 	connID, ok := c.Context().(uint64)
 	if ok {
-		gw.b.d.OnClose(connID)
-
 		gw.Lock()
+		conn := gw.conns[connID]
 		delete(gw.conns, connID)
 		gw.Unlock()
+
+		if conn != nil {
+			conn.Disconnect()
+		}
+
+		gw.b.d.OnClose(connID)
 	}
 
 	_ = c.Close()
