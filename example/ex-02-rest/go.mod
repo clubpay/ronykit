@@ -3,7 +3,7 @@ module github.com/clubpay/ronykit/example/ex-02-rest
 go 1.26.0
 
 require (
-	github.com/bytedance/sonic v1.14.2
+	github.com/bytedance/sonic v1.16.0
 	github.com/clubpay/ronykit/kit v0.22.1
 	github.com/clubpay/ronykit/std/gateways/fasthttp v0.22.1
 	github.com/clubpay/ronykit/stub v0.22.1
@@ -13,7 +13,7 @@ require (
 require (
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
 	github.com/bytedance/gopkg v0.1.3 // indirect
-	github.com/bytedance/sonic/loader v0.4.0 // indirect
+	github.com/bytedance/sonic/loader v0.5.3 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/cloudwego/base64x v0.1.6 // indirect
 	github.com/fasthttp/router v1.5.4 // indirect

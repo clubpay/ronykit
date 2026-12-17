@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/clubpay/ronykit/x/telemetry/meterkit"
+
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
@@ -111,7 +112,12 @@ func (r *Recorder) Histogram(def meterkit.Def, values ...string) Observations {
 
 	for _, dp := range hist.DataPoints {
 		if dp.Attributes.Equals(&want) {
-			return Observations{Count: dp.Count, Sum: dp.Sum, Bounds: dp.Bounds, BucketCounts: dp.BucketCounts}
+			return Observations{
+				Count:        dp.Count,
+				Sum:          dp.Sum,
+				Bounds:       dp.Bounds,
+				BucketCounts: dp.BucketCounts,
+			}
 		}
 	}
 

@@ -5,6 +5,8 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/clubpay/ronykit/x/rkit"
+
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
@@ -170,10 +172,8 @@ const maxCachedLabelSets = 4096
 func (l *labels) allowed(i int, value string) string {
 	def := l.defs[i]
 	if len(def.Values) > 0 {
-		for _, v := range def.Values {
-			if v == value {
-				return value
-			}
+		if rkit.Contains(def.Values, value) {
+			return value
 		}
 
 		return Other
@@ -245,7 +245,11 @@ func (s *Set) UpDownCounter(d Def) *UpDownCounter {
 	c := &UpDownCounter{def: d, labels: newLabels(d.Labels)}
 
 	s.add(d, func(m metric.Meter) {
-		inst, err := m.Int64UpDownCounter(d.Name, metric.WithDescription(d.Desc), metric.WithUnit(string(d.Unit)))
+		inst, err := m.Int64UpDownCounter(
+			d.Name,
+			metric.WithDescription(d.Desc),
+			metric.WithUnit(string(d.Unit)),
+		)
 		if err == nil {
 			c.inst.Store(&inst)
 		}
@@ -360,7 +364,11 @@ func (s *Set) ObservableGauge(d Def, fn func(ctx context.Context, observe Observ
 			_ = (*old).Unregister()
 		}
 
-		inst, err := m.Float64ObservableGauge(d.Name, metric.WithDescription(d.Desc), metric.WithUnit(string(d.Unit)))
+		inst, err := m.Float64ObservableGauge(
+			d.Name,
+			metric.WithDescription(d.Desc),
+			metric.WithUnit(string(d.Unit)),
+		)
 		if err != nil {
 			return
 		}

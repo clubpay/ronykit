@@ -1,6 +1,7 @@
 package meterkit
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -70,7 +71,7 @@ func WithPrometheusServer(addr, path string, opt ...prometheus.Option) ExporterO
 			return err
 		}
 
-		ln, err := net.Listen("tcp", addr)
+		ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr)
 		if err != nil {
 			return fmt.Errorf("meterkit: metrics listener %s: %w", addr, err)
 		}

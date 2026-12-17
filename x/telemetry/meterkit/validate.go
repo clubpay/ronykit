@@ -129,9 +129,14 @@ func checkName(d Def, r Rules) []Problem {
 		add("must start with %q", r.Prefix)
 	}
 
-	for _, suffix := range []string{"_total", "_seconds", "_bytes", "_ratio", "_milliseconds", "_ms", "_count", "_sum", "_bucket"} {
+	for _, suffix := range []string{
+		"_total", "_seconds", "_bytes", "_ratio", "_milliseconds", "_ms", "_count", "_sum", "_bucket",
+	} {
 		if strings.HasSuffix(d.Name, suffix) {
-			add("must not end with %q; the exporter adds the unit and _total, and other suffixes are reserved", suffix)
+			add(
+				"must not end with %q; the exporter adds the unit and _total, and other suffixes are reserved",
+				suffix,
+			)
 		}
 	}
 

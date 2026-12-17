@@ -170,6 +170,8 @@ func (e *WorkflowEnv) OnExternalSignal(workflowID, signalName string) *SignalMoc
 
 // AssertExpectations fails t when a mock was not called as declared.
 func (e *WorkflowEnv) AssertExpectations(t *testing.T) bool {
+	t.Helper()
+
 	return e.env.AssertExpectations(t)
 }
 
@@ -307,16 +309,16 @@ func (m *SignalMock) Maybe() *SignalMock {
 }
 
 type activityRegister interface {
-	RegisterActivity(any)
-	RegisterActivityWithOptions(any, activity.RegisterOptions)
-	RegisterDynamicActivity(any, activity.DynamicRegisterOptions)
+	RegisterActivity(fn any)
+	RegisterActivityWithOptions(fn any, opts activity.RegisterOptions)
+	RegisterDynamicActivity(fn any, opts activity.DynamicRegisterOptions)
 }
 
 type workflowRegister interface {
-	RegisterWorkflow(any)
-	RegisterWorkflowWithOptions(any, workflow.RegisterOptions)
-	RegisterDynamicWorkflow(any, workflow.DynamicRegisterOptions)
-	RegisterNexusService(*nexus.Service)
+	RegisterWorkflow(fn any)
+	RegisterWorkflowWithOptions(fn any, opts workflow.RegisterOptions)
+	RegisterDynamicWorkflow(fn any, opts workflow.DynamicRegisterOptions)
+	RegisterNexusService(svc *nexus.Service)
 }
 
 type testBackend struct {

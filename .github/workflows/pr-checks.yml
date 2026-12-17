@@ -81,7 +81,7 @@ jobs:
         if: ${{ !startsWith(matrix.module, './example/') }}
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.12.2
+          version: v2.16.0
           working-directory: ${{ matrix.module }}
           args: -c ${{ github.workspace }}/.golangci.yml --timeout=10m
 
