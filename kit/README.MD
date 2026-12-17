@@ -156,8 +156,11 @@ gw := fasthttp.MustNew(fasthttp.Listen(":8080"), fasthttp.WithCancelOnDisconnect
   SDK tool-call cancellation signal, not the lifetime of an individual HTTP
   stream. Each gateway accepts `WithCancelOnDisconnect()`.
 
-When the handler chain returns normally, Kit removes the watch without
-canceling the context. A later request on the same connection is independent.
+When the handler chain returns normally, Kit removes the disconnect watch and
+the subscription to the parent without canceling the request. Parent deadlines
+and cancellation propagate during the call. For work that must outlive the
+handler, use a separate context with its own timeout. A later request on the
+same connection is independent.
 Do not retain pooled Kit objects after return. Cancellation is cooperative:
 it does not interrupt code that ignores the context, undo writes, or forward
 cancellation automatically through a cluster or proxy. Keep timeouts in place.

@@ -215,12 +215,8 @@ func (ctx *Context) CancelWhenClientLeaves() error {
 		return errors.ErrUnsupported
 	}
 
-	request, cancel := context.WithCancel(ctx.ctx)
-
-	stop, err := w.WatchDisconnect(cancel)
+	request, stop, err := watchRequest(ctx.ctx, w)
 	if err != nil {
-		cancel()
-
 		return err
 	}
 
