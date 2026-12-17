@@ -23,7 +23,7 @@ func (s SampleError) GetItem() string {
 
 type MixedMessage struct {
 	Public  string `json:"public"`
-	private string `json:"private"`
+	private string
 }
 
 func TestParsedContractHelpers(t *testing.T) {

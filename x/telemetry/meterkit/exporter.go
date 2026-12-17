@@ -58,7 +58,8 @@ func NewExporter(opt ...ExporterOption) (*Exporter, error) {
 	if len(exp.attrs) > 0 {
 		res, err := resource.Merge(
 			resource.Default(),
-			resource.NewSchemaless(append([]attribute.KeyValue{semconv.ServiceName(exp.name)}, exp.attrs...)...),
+			resource.NewSchemaless(
+				append([]attribute.KeyValue{semconv.ServiceName(exp.name)}, exp.attrs...)...),
 		)
 		if err != nil {
 			exp.closeServer()
