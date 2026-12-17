@@ -3,9 +3,9 @@ module github.com/clubpay/ronykit/std/gateways/fastws
 go 1.26.0
 
 require (
-	github.com/clubpay/ronykit/kit v0.27.11
-	github.com/clubpay/ronykit/x/p v0.5.11
-	github.com/clubpay/ronykit/x/rkit v0.6.11
+	github.com/clubpay/ronykit/kit v0.27.12
+	github.com/clubpay/ronykit/x/p v0.5.12
+	github.com/clubpay/ronykit/x/rkit v0.6.12
 	github.com/gobwas/ws v1.5.0
 	github.com/panjf2000/gnet/v2 v2.10.0
 )
