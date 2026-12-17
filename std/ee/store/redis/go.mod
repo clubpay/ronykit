@@ -3,8 +3,8 @@ module github.com/clubpay/ronykit/std/ee/store/redis
 go 1.27.0
 
 require (
-	github.com/clubpay/ronykit/ee v0.0.11
-	github.com/clubpay/ronykit/x/rkit v0.6.10
+	github.com/clubpay/ronykit/ee v0.0.12
+	github.com/clubpay/ronykit/x/rkit v0.6.11
 	github.com/redis/go-redis/v9 v9.23.0
 )
 
