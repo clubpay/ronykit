@@ -55,6 +55,15 @@ type BackendConfig struct {
 	// (task latency, workflow and activity failures, poller counts). Nil
 	// records nothing. NewOTelMetricsHandler returns one for OpenTelemetry.
 	MetricsHandler MetricsHandler
+	// TLSDisabled keeps the connection plaintext even when Credentials would
+	// turn TLS on (API key credentials do when Secure is false). Use it only
+	// on a trusted network, such as an in-cluster Temporal frontend, because
+	// the credentials travel unencrypted. It cannot be set together with Secure.
+	TLSDisabled bool
+	// SkipNamespaceRegistration stops NewBackend from describing Namespace and
+	// registering it when it is missing. Set it when the namespace is managed
+	// elsewhere, or when these credentials may not register namespaces.
+	SkipNamespaceRegistration bool
 }
 
 // GroupMatcher selects which workflow and activity groups a backend registers.
@@ -77,7 +86,6 @@ type realBackend struct {
 	l     log.Logger
 	mh    client.MetricsHandler
 	cli   client.Client
-	nsCli client.NamespaceClient
 	creds client.Credentials
 	dc    converter.DataConverter
 	fc    converter.FailureConverter
@@ -89,6 +97,9 @@ type realBackend struct {
 	taskQ    string
 	hostport string
 	secure   bool
+
+	tlsDisabled bool
+	skipNSReg   bool
 }
 
 func NewBackend(cfg BackendConfig) (Backend, error) {
@@ -117,6 +128,9 @@ func NewBackend(cfg BackendConfig) (Backend, error) {
 		hostport: cfg.HostPort,
 		secure:   cfg.Secure,
 		wOpts:    cfg.WorkerOptions,
+
+		tlsDisabled: cfg.TLSDisabled,
+		skipNSReg:   cfg.SkipNamespaceRegistration,
 	}
 
 	err := b.init()
@@ -127,30 +141,14 @@ func NewBackend(cfg BackendConfig) (Backend, error) {
 	return b, nil
 }
 
+// namespaceRegistrationTimeout bounds the describe and register calls that
+// NewBackend makes, so an unreachable server cannot block it for long.
+const namespaceRegistrationTimeout = 10 * time.Second
+
 func (r *realBackend) init() error {
-	connOpt := client.ConnectionOptions{}
+	connOpt := client.ConnectionOptions{TLSDisabled: r.tlsDisabled}
 	if r.secure {
 		connOpt.TLS = &tls.Config{}
-	}
-
-	var err error
-
-	r.nsCli, err = client.NewNamespaceClient(client.Options{
-		HostPort:          r.hostport,
-		ConnectionOptions: connOpt,
-	})
-	if err != nil {
-		return err
-	}
-
-	if _, err = r.nsCli.Describe(context.Background(), r.ns); err != nil {
-		_ = r.nsCli.Register(
-			context.Background(),
-			&workflowservice.RegisterNamespaceRequest{
-				Namespace:                        r.ns,
-				WorkflowExecutionRetentionPeriod: &durationpb.Duration{Seconds: 72 * 3600},
-			},
-		)
 	}
 
 	clientOpt := client.Options{
@@ -164,9 +162,15 @@ func (r *realBackend) init() error {
 		MetricsHandler:    r.mh,
 	}
 
+	var err error
+
 	r.cli, err = client.NewLazyClient(clientOpt)
 	if err != nil {
 		return err
+	}
+
+	if !r.skipNSReg {
+		r.ensureNamespace()
 	}
 
 	r.w = worker.New(
@@ -176,6 +180,30 @@ func (r *realBackend) init() error {
 	)
 
 	return nil
+}
+
+// ensureNamespace registers the namespace when it cannot be described.
+// Namespace calls go through the main client, so they use its TLS settings and
+// credentials. Errors are ignored, as before: the namespace may already exist
+// or be managed elsewhere.
+func (r *realBackend) ensureNamespace() {
+	ctx, cancel := context.WithTimeout(context.Background(), namespaceRegistrationTimeout)
+	defer cancel()
+
+	svc := r.cli.WorkflowService()
+
+	_, err := svc.DescribeNamespace(ctx, &workflowservice.DescribeNamespaceRequest{Namespace: r.ns})
+	if err == nil {
+		return
+	}
+
+	_, _ = svc.RegisterNamespace(
+		ctx,
+		&workflowservice.RegisterNamespaceRequest{
+			Namespace:                        r.ns,
+			WorkflowExecutionRetentionPeriod: &durationpb.Duration{Seconds: 72 * 3600},
+		},
+	)
 }
 
 func (r *realBackend) RegisterWorkflow(w any) {
@@ -256,7 +284,9 @@ type UpdateNamespaceRequest struct {
 }
 
 func (r *realBackend) UpdateWorkflowRetentionPeriod(ctx context.Context, d time.Duration) error {
-	res, err := r.nsCli.Describe(ctx, r.ns)
+	svc := r.cli.WorkflowService()
+
+	res, err := svc.DescribeNamespace(ctx, &workflowservice.DescribeNamespaceRequest{Namespace: r.ns})
 	if err != nil {
 		return err
 	}
@@ -267,11 +297,13 @@ func (r *realBackend) UpdateWorkflowRetentionPeriod(ctx context.Context, d time.
 
 	res.Config.WorkflowExecutionRetentionTtl = durationpb.New(d)
 
-	return r.nsCli.Update(
+	_, err = svc.UpdateNamespace(
 		ctx,
 		&workflowservice.UpdateNamespaceRequest{
 			Namespace: r.ns,
 			Config:    res.GetConfig(),
 		},
 	)
+
+	return err
 }

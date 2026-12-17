@@ -19,6 +19,7 @@ type mockBackend struct {
 	wfRegs  []string
 	actRegs []string
 	sched   client.ScheduleClient
+	cli     client.Client
 }
 
 func (m *mockBackend) RegisterWorkflow(any) {}
@@ -59,7 +60,7 @@ func (m *mockBackend) Start() error { return nil }
 
 func (m *mockBackend) Stop() {}
 
-func (m *mockBackend) Client() client.Client { return nil }
+func (m *mockBackend) Client() client.Client { return m.cli }
 
 func (m *mockBackend) ScheduleClient() client.ScheduleClient { return m.sched }
 
