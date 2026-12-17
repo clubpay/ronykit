@@ -5,6 +5,7 @@ import (
 	"io"
 
 	"github.com/clubpay/ronykit/kit"
+	"github.com/clubpay/ronykit/kit/disconnect"
 	"github.com/clubpay/ronykit/kit/errors"
 	"github.com/clubpay/ronykit/x/p"
 	"github.com/clubpay/ronykit/x/rkit"
@@ -19,6 +20,7 @@ const ringBufInitialSize = 4 << 10
 
 type wsConn struct {
 	rkit.SpinLock
+	disconnect.Signal
 
 	id            uint64
 	kv            map[string]string

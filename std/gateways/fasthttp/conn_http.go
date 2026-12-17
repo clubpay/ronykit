@@ -1,7 +1,10 @@
 package fasthttp
 
 import (
+	"context"
+
 	"github.com/clubpay/ronykit/kit"
+	"github.com/clubpay/ronykit/kit/disconnect"
 	"github.com/clubpay/ronykit/std/gateways/fasthttp/internal/realip"
 	"github.com/clubpay/ronykit/x/p"
 	"github.com/clubpay/ronykit/x/rkit"
@@ -21,6 +24,10 @@ type httpConn struct {
 }
 
 var _ kit.RESTConn = (*httpConn)(nil)
+
+func (c *httpConn) WatchDisconnect(cancel context.CancelFunc) (func(), error) {
+	return disconnect.WatchSocket(c.ctx.Conn(), cancel)
+}
 
 func (c *httpConn) Walk(f func(key string, val string) bool) {
 	stopCall := false

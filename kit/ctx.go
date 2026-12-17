@@ -2,6 +2,7 @@ package kit
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"math"
 	"net/http"
@@ -59,6 +60,7 @@ type Context struct {
 	rkit.SpinLock
 
 	ctx       context.Context //nolint:containedctx
+	stopWatch func()
 	sb        *southBridge
 	ls        *localStore
 	forwarded bool
@@ -94,6 +96,8 @@ func newContext(ls *localStore) *Context {
 }
 
 func (ctx *Context) reset() {
+	ctx.stopDisconnectWatch()
+
 	for k := range ctx.kv {
 		delete(ctx.kv, k)
 	}
@@ -185,10 +189,48 @@ func (ctx *Context) SetUserContext(userCtx context.Context) {
 	ctx.ctx = context.WithValue(userCtx, kitCtxKey, ctx)
 }
 
-// Context returns a context.Background which can be used a reference context for
-// other context-aware function calls.
+// Context returns the current request context. By default it is independent
+// of the client connection and is not canceled on handler return.
 func (ctx *Context) Context() context.Context {
 	return ctx.ctx
+}
+
+// DisconnectWatcher is an optional connection capability. WatchDisconnect
+// subscribes cancel to the client's disconnect and returns a function to
+// unsubscribe without canceling. It must handle an already disconnected peer.
+type DisconnectWatcher interface {
+	WatchDisconnect(cancel context.CancelFunc) (stop func(), err error)
+}
+
+// CancelWhenClientLeaves links subsequent Context calls to client disconnect
+// for the duration of this request. Call it before starting downstream work.
+// Repeated calls are safe. On error the current context is unchanged.
+func (ctx *Context) CancelWhenClientLeaves() error {
+	if ctx.stopWatch != nil {
+		return nil
+	}
+
+	w, ok := ctx.conn.(DisconnectWatcher)
+	if !ok {
+		return errors.ErrUnsupported
+	}
+
+	request, stop, err := watchRequest(ctx.ctx, w)
+	if err != nil {
+		return err
+	}
+
+	ctx.ctx = request
+	ctx.stopWatch = stop
+
+	return nil
+}
+
+func (ctx *Context) stopDisconnectWatch() {
+	if ctx.stopWatch != nil {
+		ctx.stopWatch()
+		ctx.stopWatch = nil
+	}
 }
 
 // SetStatusCode set the connection status. It **ONLY** works if the underlying connection

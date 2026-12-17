@@ -43,11 +43,12 @@ type bundle struct {
 	cors     *cors
 	utils    util
 
-	reverseProxyPath string
-	reverseProxy     *proxy.ReverseProxy
-	httpRouter       *router.Router
-	compress         CompressionLevel
-	autoDecompress   bool
+	reverseProxyPath   string
+	reverseProxy       *proxy.ReverseProxy
+	httpRouter         *router.Router
+	compress           CompressionLevel
+	autoDecompress     bool
+	cancelOnDisconnect bool
 
 	wsUpgrade     websocket.FastHTTPUpgrader
 	rpcRoutes     map[string]*routeData
@@ -285,6 +286,12 @@ func (b *bundle) genSSEHTTPHandler(rd routeData) fasthttp.RequestHandler {
 }
 
 func (b *bundle) Dispatch(ctx *kit.Context, in []byte) (kit.ExecuteArg, error) {
+	if b.cancelOnDisconnect {
+		if err := ctx.CancelWhenClientLeaves(); err != nil {
+			b.l.Errorf("[Gateway][fasthttp] cannot watch client disconnect: %v", err)
+		}
+	}
+
 	switch ctx.Conn().(type) {
 	case *httpConn, *sseHTTPConn:
 		return b.httpDispatch(ctx, in)

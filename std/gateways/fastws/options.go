@@ -8,6 +8,11 @@ import (
 
 type Option func(b *bundle)
 
+// WithCancelOnDisconnect cancels in-flight messages when their WebSocket closes.
+func WithCancelOnDisconnect() Option {
+	return func(b *bundle) { b.cancelOnDisconnect = true }
+}
+
 func WithLogger(l kit.Logger) Option {
 	return func(b *bundle) {
 		b.l = l

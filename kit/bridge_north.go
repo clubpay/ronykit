@@ -91,6 +91,7 @@ func (n *northBridge) OnClose(connID uint64) {
 
 func (n *northBridge) OnMessage(conn Conn, msg []byte) {
 	n.wg.Add(1)
+	defer n.wg.Done()
 
 	logEnabled := n.elog != nil && n.elog.w != nil
 
@@ -100,6 +101,8 @@ func (n *northBridge) OnMessage(conn Conn, msg []byte) {
 	}
 
 	ctx := n.acquireCtx(conn)
+	defer n.releaseCtx(ctx)
+
 	ctx.sb = n.sb
 	ctx.rawData = msg
 
@@ -124,9 +127,6 @@ func (n *northBridge) OnMessage(conn Conn, msg []byte) {
 			writeEndpointLog(n.elog, ctx, time.Duration(rkit.NanoTime()-start))
 		}
 	}
-
-	n.releaseCtx(ctx)
-	n.wg.Done()
 }
 
 var (

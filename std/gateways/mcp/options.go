@@ -10,6 +10,11 @@ import (
 
 type Option = func(*bundle)
 
+// WithCancelOnDisconnect propagates SDK tool-call cancellation to in-flight handlers.
+func WithCancelOnDisconnect() Option {
+	return func(b *bundle) { b.cancelOnDisconnect = true }
+}
+
 // WithTransport selects the MCP wire protocol. Default is TransportStreamableHTTP.
 func WithTransport(t Transport) Option {
 	return func(b *bundle) {

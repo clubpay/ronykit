@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 
@@ -11,13 +12,27 @@ import (
 )
 
 type toolConn struct {
-	id  uint64
-	req *mcp.CallToolRequest
-	res *mcp.CallToolResult
-	rd  routeData
+	call context.Context //nolint:containedctx // One toolConn per SDK call, never shared by sessions.
+	id   uint64
+	req  *mcp.CallToolRequest
+	res  *mcp.CallToolResult
+	rd   routeData
 }
 
 var _ kit.Conn = (*toolConn)(nil)
+
+func (c *toolConn) WatchDisconnect(cancel context.CancelFunc) (func(), error) {
+	select {
+	case <-c.call.Done():
+		cancel()
+
+		return func() {}, nil
+	default:
+		stop := context.AfterFunc(c.call, cancel)
+
+		return func() { stop() }, nil
+	}
+}
 
 func (c *toolConn) ConnID() uint64 {
 	return c.id
