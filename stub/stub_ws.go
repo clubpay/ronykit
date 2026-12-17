@@ -379,6 +379,17 @@ func (wCtx *WebsocketCtx) Do(ctx context.Context, req WebsocketRequest) error {
 		return err
 	}
 
+	// Register before writing. The echo can otherwise arrive before this
+	// goroutine starts, and a callback with no deadline waits forever.
+	var resCh chan kit.IncomingRPCContainer
+	if req.Callback != nil {
+		resCh = make(chan kit.IncomingRPCContainer, 1)
+
+		wCtx.pendingMtx.Lock()
+		wCtx.pending[req.ID] = resCh
+		wCtx.pendingMtx.Unlock()
+	}
+
 	wCtx.cMtx.Lock()
 	wCtx.writeBytesTotal += uint64(len(reqData))
 	wCtx.writeBytes += uint64(len(reqData))
@@ -386,28 +397,28 @@ func (wCtx *WebsocketCtx) Do(ctx context.Context, req WebsocketRequest) error {
 	wCtx.cMtx.Unlock()
 
 	if err != nil {
+		if resCh != nil {
+			wCtx.pendingMtx.Lock()
+			delete(wCtx.pending, req.ID)
+			wCtx.pendingMtx.Unlock()
+		}
+
 		return err
 	}
 
 	outC.Release()
 
 	if req.Callback != nil {
-		go wCtx.waitForMessage(ctx, req.ID, req.ResMsg, req.Callback, req.Timeout)
+		go wCtx.waitForMessage(ctx, req.ID, resCh, req.ResMsg, req.Callback, req.Timeout)
 	}
 
 	return nil
 }
 
 func (wCtx *WebsocketCtx) waitForMessage(
-	ctx context.Context, id string, res kit.Message, cb RPCMessageHandler,
-	timeout time.Duration,
+	ctx context.Context, id string, resCh chan kit.IncomingRPCContainer,
+	res kit.Message, cb RPCMessageHandler, timeout time.Duration,
 ) {
-	resCh := make(chan kit.IncomingRPCContainer, 1)
-
-	wCtx.pendingMtx.Lock()
-	wCtx.pending[id] = resCh
-	wCtx.pendingMtx.Unlock()
-
 	if timeout > 0 {
 		var cancel context.CancelFunc
 
