@@ -2,6 +2,7 @@ package rony
 
 import (
 	"context"
+	"crypto/tls"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -268,6 +269,16 @@ func TestListenerBindingErrors(t *testing.T) {
 			name:    "EmptyAddr",
 			opts:    []ServerOption{WithListener("internal", "")},
 			wantErr: `listener "internal" has an empty address`,
+		},
+		{
+			name:    "TLSWithNilConfig",
+			opts:    []ServerOption{WithTLSListener("internal", "127.0.0.1:0", nil)},
+			wantErr: `TLS listener "internal" has no certificate`,
+		},
+		{
+			name:    "TLSWithoutCertificate",
+			opts:    []ServerOption{WithTLSListener("internal", "127.0.0.1:0", &tls.Config{})},
+			wantErr: `TLS listener "internal" has no certificate`,
 		},
 	}
 

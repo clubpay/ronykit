@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/tls"
 	"fmt"
 	"mime/multipart"
 	"net"
@@ -35,13 +36,15 @@ const (
 var noExecuteArg = kit.ExecuteArg{}
 
 type bundle struct {
-	l        kit.Logger
-	d        kit.GatewayDelegate
-	srv      *fasthttp.Server
-	listen   string
-	connPool sync.Pool
-	cors     *cors
-	utils    util
+	l      kit.Logger
+	d      kit.GatewayDelegate
+	srv    *fasthttp.Server
+	listen string
+	// tlsConfig, when set, serves TLS on listen (WithTLS).
+	tlsConfig *tls.Config
+	connPool  sync.Pool
+	cors      *cors
+	utils     util
 
 	reverseProxyPath   string
 	reverseProxy       *proxy.ReverseProxy
@@ -453,6 +456,16 @@ func (b *bundle) Start(ctx context.Context, cfg kit.GatewayStartConfig) error {
 		return err
 	}
 
+	if b.tlsConfig != nil {
+		if !hasCertificate(b.tlsConfig) {
+			_ = ln.Close()
+
+			return ErrTLSNoCertificate
+		}
+
+		ln = tls.NewListener(ln, b.tlsConfig.Clone())
+	}
+
 	go func() {
 		err = b.srv.Serve(ln)
 		if err != nil {
@@ -462,6 +475,14 @@ func (b *bundle) Start(ctx context.Context, cfg kit.GatewayStartConfig) error {
 	}()
 
 	return nil
+}
+
+// ErrTLSNoCertificate is returned by Start when WithTLS has a config with no
+// way to get a certificate.
+var ErrTLSNoCertificate = errors.New("fasthttp: TLS config has no certificate")
+
+func hasCertificate(cfg *tls.Config) bool {
+	return len(cfg.Certificates) > 0 || cfg.GetCertificate != nil || cfg.GetConfigForClient != nil
 }
 
 func (b *bundle) Shutdown(_ context.Context) error {
