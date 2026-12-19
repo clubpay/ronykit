@@ -1,6 +1,7 @@
 package rony
 
 import (
+	"crypto/tls"
 	"fmt"
 
 	"github.com/clubpay/ronykit/kit"
@@ -17,6 +18,9 @@ const DefaultListener = "default"
 type listenerConfig struct {
 	name string
 	addr string
+	tls  *tls.Config
+	// secure is set by WithTLSListener, so a nil tls is an error there.
+	secure bool
 }
 
 // WithListener adds a named listener: one more HTTP gateway on addr. It uses
@@ -35,6 +39,23 @@ type listenerConfig struct {
 func WithListener(name, addr string) ServerOption {
 	return func(cfg *serverConfig) {
 		cfg.listeners = append(cfg.listeners, listenerConfig{name: name, addr: addr})
+	}
+}
+
+// WithTLSListener is WithListener with TLS: the named listener serves only
+// HTTPS on addr, with tlsCfg. tlsCfg must give a certificate (Certificates,
+// GetCertificate, or GetConfigForClient); use GetCertificate to reload a
+// renewed certificate without a restart. Start returns an error if tlsCfg is
+// nil or has no certificate.
+//
+// Use it, for example, for routes that callers reach through a network an
+// untrusted process can read, such as a sidecar in a shared pod network.
+func WithTLSListener(name, addr string, tlsCfg *tls.Config) ServerOption {
+	return func(cfg *serverConfig) {
+		cfg.listeners = append(
+			cfg.listeners,
+			listenerConfig{name: name, addr: addr, tls: tlsCfg, secure: true},
+		)
 	}
 }
 
@@ -117,6 +138,8 @@ func (cfg *serverConfig) validateListeners() error {
 			return fmt.Errorf("rony: listener name %q is reserved", DefaultListener)
 		case l.addr == "":
 			return fmt.Errorf("rony: listener %q has an empty address", l.name)
+		case l.secure && !hasCertificate(l.tls):
+			return fmt.Errorf("rony: TLS listener %q has no certificate", l.name)
 		}
 
 		if _, ok := known[l.name]; ok {
@@ -135,6 +158,11 @@ func (cfg *serverConfig) validateListeners() error {
 	}
 
 	return nil
+}
+
+func hasCertificate(cfg *tls.Config) bool {
+	return cfg != nil &&
+		(len(cfg.Certificates) > 0 || cfg.GetCertificate != nil || cfg.GetConfigForClient != nil)
 }
 
 func defaultListenerFilter(bound map[string][]string) func(svc, contractID string) bool {

@@ -106,12 +106,17 @@ func (cfg *serverConfig) gateways(extra ...fasthttp.Option) []kit.Gateway {
 	gws = append(gws, fasthttp.MustNew(opts...))
 
 	for _, l := range cfg.listeners {
-		lOpts := make([]fasthttp.Option, 0, len(cfg.gatewayOpts)+2)
+		lOpts := make([]fasthttp.Option, 0, len(cfg.gatewayOpts)+3)
 		lOpts = append(lOpts, cfg.gatewayOpts...)
 		lOpts = append(lOpts,
 			fasthttp.Listen(l.addr),
 			fasthttp.WithRouteFilter(namedListenerFilter(bound, l.name)),
 		)
+
+		if l.tls != nil {
+			lOpts = append(lOpts, fasthttp.WithTLS(l.tls))
+		}
+
 		gws = append(gws, fasthttp.MustNew(lOpts...))
 	}
 

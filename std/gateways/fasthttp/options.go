@@ -1,6 +1,7 @@
 package fasthttp
 
 import (
+	"crypto/tls"
 	"fmt"
 	"io/fs"
 
@@ -47,6 +48,17 @@ func WithLogger(l kit.Logger) Option {
 func Listen(addr string) Option {
 	return func(b *bundle) {
 		b.listen = addr
+	}
+}
+
+// WithTLS makes the gateway serve TLS on its listen address. cfg must give a
+// certificate: Certificates, GetCertificate, or GetConfigForClient. Use
+// GetCertificate to reload a renewed certificate without a restart. Start
+// clones cfg, so later changes to it do not affect the running gateway. A
+// nil cfg leaves the gateway on plain HTTP.
+func WithTLS(cfg *tls.Config) Option {
+	return func(b *bundle) {
+		b.tlsConfig = cfg
 	}
 }
 
