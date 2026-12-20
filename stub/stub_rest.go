@@ -272,7 +272,7 @@ func (hc *RESTCtx) Run(ctx context.Context) *RESTCtx {
 	}
 
 	// execute the request
-	err := hc.c.DoTimeout(hc.req, hc.res, hc.timeout)
+	err := hc.do(ctx)
 	if err != nil {
 		hc.err = WrapErrorOr(err, http.StatusInternalServerError, err.Error())
 	}
@@ -296,6 +296,70 @@ func (hc *RESTCtx) Run(ctx context.Context) *RESTCtx {
 	}
 
 	return hc
+}
+
+// do sends the request and honors ctx: it does not send when ctx is already
+// done, it caps the stub's read timeout at the ctx deadline, and it returns
+// as soon as ctx is canceled. When it returns because of ctx, the returned
+// error wraps ctx.Err(), so errors.Is(err, context.DeadlineExceeded) or
+// errors.Is(err, context.Canceled) works on the RESTCtx error.
+func (hc *RESTCtx) do(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	timeout := hc.timeout
+	if deadline, ok := ctx.Deadline(); ok {
+		timeout = min(timeout, time.Until(deadline))
+		if timeout <= 0 {
+			return context.DeadlineExceeded
+		}
+	}
+
+	// A context that can never be canceled needs no watcher.
+	if ctx.Done() == nil {
+		return hc.c.DoTimeout(hc.req, hc.res, timeout)
+	}
+
+	// fasthttp has no way to abort a request in flight. To return on
+	// cancellation, the request runs in a goroutine on its own copies of the
+	// request and response. hc.req and hc.res are pooled and released by
+	// Release, so the goroutine must never touch them: if ctx wins, the
+	// goroutine keeps running until the request ends (at most timeout) and
+	// then releases its own copies.
+	req := fasthttp.AcquireRequest()
+	hc.req.CopyTo(req)
+
+	res := fasthttp.AcquireResponse()
+	done := make(chan error, 1)
+	c := hc.c
+
+	go func() {
+		done <- c.DoTimeout(req, res, timeout)
+	}()
+
+	select {
+	case err := <-done:
+		res.CopyTo(hc.res)
+		fasthttp.ReleaseRequest(req)
+		fasthttp.ReleaseResponse(res)
+
+		// A fasthttp timeout caused by the ctx deadline is reported as the
+		// ctx error, so callers see why the call ended.
+		if err != nil && ctx.Err() != nil {
+			return fmt.Errorf("%w: %w", ctx.Err(), err)
+		}
+
+		return err
+	case <-ctx.Done():
+		go func() {
+			<-done
+			fasthttp.ReleaseRequest(req)
+			fasthttp.ReleaseResponse(res)
+		}()
+
+		return ctx.Err()
+	}
 }
 
 // Err returns the error if any occurred during the execution.
