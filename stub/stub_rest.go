@@ -3,6 +3,7 @@ package stub
 import (
 	"compress/flate"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -309,8 +310,13 @@ func (hc *RESTCtx) do(ctx context.Context) error {
 	}
 
 	timeout := hc.timeout
+	ctxLimited := false // the ctx deadline ends the request, not the read timeout
+
 	if deadline, ok := ctx.Deadline(); ok {
-		timeout = min(timeout, time.Until(deadline))
+		if left := time.Until(deadline); left <= timeout {
+			timeout, ctxLimited = left, true
+		}
+
 		if timeout <= 0 {
 			return context.DeadlineExceeded
 		}
@@ -318,7 +324,7 @@ func (hc *RESTCtx) do(ctx context.Context) error {
 
 	// A context that can never be canceled needs no watcher.
 	if ctx.Done() == nil {
-		return hc.c.DoTimeout(hc.req, hc.res, timeout)
+		return wrapCtxError(ctx, hc.c.DoTimeout(hc.req, hc.res, timeout), ctxLimited)
 	}
 
 	// fasthttp has no way to abort a request in flight. To return on
@@ -344,13 +350,7 @@ func (hc *RESTCtx) do(ctx context.Context) error {
 		fasthttp.ReleaseRequest(req)
 		fasthttp.ReleaseResponse(res)
 
-		// A fasthttp timeout caused by the ctx deadline is reported as the
-		// ctx error, so callers see why the call ended.
-		if err != nil && ctx.Err() != nil {
-			return fmt.Errorf("%w: %w", ctx.Err(), err)
-		}
-
-		return err
+		return wrapCtxError(ctx, err, ctxLimited)
 	case <-ctx.Done():
 		go func() {
 			<-done
@@ -360,6 +360,27 @@ func (hc *RESTCtx) do(ctx context.Context) error {
 
 		return ctx.Err()
 	}
+}
+
+// wrapCtxError adds the ctx error to a request error that ctx caused, so callers
+// see why the call ended. With ctxLimited, the request timer and the ctx timer
+// end at the same time, and the request can time out while ctx.Err() is still
+// nil. That timeout is the ctx deadline too.
+func wrapCtxError(ctx context.Context, err error, ctxLimited bool) error {
+	if err == nil {
+		return nil
+	}
+
+	ctxErr := ctx.Err()
+	if ctxErr == nil && ctxLimited && errors.Is(err, fasthttp.ErrTimeout) {
+		ctxErr = context.DeadlineExceeded
+	}
+
+	if ctxErr == nil {
+		return err
+	}
+
+	return fmt.Errorf("%w: %w", ctxErr, err)
 }
 
 // Err returns the error if any occurred during the execution.
