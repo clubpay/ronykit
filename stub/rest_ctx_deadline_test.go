@@ -246,3 +246,54 @@ func TestRESTCtxAutoRunHonorsContextDeadline(t *testing.T) {
 		t.Fatalf("expected context.DeadlineExceeded, got %v", rest.Error())
 	}
 }
+
+// lateCtx has a deadline, but its Done channel never closes. It fixes the order
+// of a race: the request times out before the context reports its deadline.
+type lateCtx struct {
+	context.Context
+
+	deadline time.Time
+	done     chan struct{}
+}
+
+func (c lateCtx) Deadline() (time.Time, bool) { return c.deadline, true }
+func (c lateCtx) Done() <-chan struct{}       { return c.done }
+
+func TestRESTCtxRunRequestTimeoutBeforeContext(t *testing.T) {
+	host, _ := startSlowServer(t)
+
+	testCases := []struct {
+		name         string
+		readTimeout  time.Duration
+		deadline     time.Duration
+		done         chan struct{}
+		wantDeadline bool
+	}{
+		{name: "context deadline", readTimeout: 5 * time.Second, deadline: 100 * time.Millisecond, done: make(chan struct{}), wantDeadline: true},
+		{name: "context deadline, no done channel", readTimeout: 5 * time.Second, deadline: 100 * time.Millisecond, wantDeadline: true},
+		{name: "read timeout", readTimeout: 100 * time.Millisecond, deadline: 5 * time.Second, done: make(chan struct{})},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := lateCtx{Context: context.Background(), deadline: time.Now().Add(tc.deadline), done: tc.done}
+
+			rest := New(host, WithReadTimeout(tc.readTimeout)).REST().GET("/slow")
+			defer rest.Release()
+
+			rest.Run(ctx)
+
+			if rest.Err() == nil {
+				t.Fatal("expected an error")
+			}
+
+			if !errors.Is(rest.Error(), fasthttp.ErrTimeout) {
+				t.Fatalf("expected fasthttp.ErrTimeout, got %v", rest.Error())
+			}
+
+			if got := errors.Is(rest.Error(), context.DeadlineExceeded); got != tc.wantDeadline {
+				t.Fatalf("is context.DeadlineExceeded = %v, want %v: %v", got, tc.wantDeadline, rest.Error())
+			}
+		})
+	}
+}
