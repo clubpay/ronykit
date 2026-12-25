@@ -80,6 +80,17 @@ func reflectDecoder(enc kit.Encoding, factory kit.MessageFactoryFunc) DecoderFun
 	return genDecoder(factory, pcs...)
 }
 
+// setOptionalBool sets the field for "true" and "false" in any letter case. Any
+// other value leaves the field as it is, as if the parameter was absent.
+func setOptionalBool(field **bool, x string) {
+	switch strings.ToLower(x) {
+	case "true":
+		*field = new(true)
+	case "false":
+		*field = new(false)
+	}
+}
+
 func genDecoder(factory kit.MessageFactoryFunc, pcs ...paramCaster) DecoderFunc {
 	return func(ctx *silverlining.Context, bag Params, data []byte) (kit.Message, error) {
 		var (
@@ -110,9 +121,7 @@ func genDecoder(factory kit.MessageFactoryFunc, pcs ...paramCaster) DecoderFunc 
 				default:
 				// ignore
 				case reflect.Bool:
-					if strings.ToLower(x) == "true" {
-						*(**bool)(ptr) = new(true)
-					}
+					setOptionalBool((**bool)(ptr), x)
 				case reflect.String:
 					*(**string)(ptr) = new(x)
 				case reflect.Int64:

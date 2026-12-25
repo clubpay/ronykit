@@ -183,3 +183,42 @@ func TestReflectDecoderWideIntegers(t *testing.T) {
 		t.Fatalf("negative uint64 must decode as 0, got %v", m.U64Ptr)
 	}
 }
+
+func TestReflectDecoderOptionalBool(t *testing.T) {
+	dec := reflectDecoder(kit.JSON, kit.CreateMessageFactory(&ptrMessage{}))
+
+	testCases := []struct {
+		name  string
+		query string
+		want  *bool
+	}{
+		{"true", "boolPtr=true", new(true)},
+		{"false", "boolPtr=false", new(false)},
+		{"mixed case false", "boolPtr=False", new(false)},
+		{"absent", "str=a", nil},
+		{"empty", "boolPtr=", nil},
+		{"not a bool", "boolPtr=maybe", nil},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := newRequestCtx(MethodGet, "/decode")
+			ctx.Request.URI().SetQueryString(tc.query)
+
+			msg, err := dec(ctx, nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			got := msg.(*ptrMessage).BoolPtr //nolint:forcetypeassert
+			switch {
+			case tc.want == nil && got != nil:
+				t.Fatalf("got %v, want nil", *got)
+			case tc.want != nil && got == nil:
+				t.Fatalf("got nil, want %v", *tc.want)
+			case tc.want != nil && *got != *tc.want:
+				t.Fatalf("got %v, want %v", *got, *tc.want)
+			}
+		})
+	}
+}

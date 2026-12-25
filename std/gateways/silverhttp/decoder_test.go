@@ -129,3 +129,39 @@ func TestReflectDecoderWideIntegers(t *testing.T) {
 		t.Fatalf("negative uint64 must decode as 0, got %v", m.U64Ptr)
 	}
 }
+
+func TestReflectDecoderOptionalBool(t *testing.T) {
+	dec := reflectDecoder(kit.JSON, kit.CreateMessageFactory(&sampleMsg{}))
+
+	testCases := []struct {
+		name string
+		bag  httpmux.Params
+		want *bool
+	}{
+		{"true", httpmux.Params{{Key: "enabled", Value: "true"}}, new(true)},
+		{"false", httpmux.Params{{Key: "enabled", Value: "false"}}, new(false)},
+		{"mixed case false", httpmux.Params{{Key: "enabled", Value: "False"}}, new(false)},
+		{"absent", nil, nil},
+		{"empty", httpmux.Params{{Key: "enabled", Value: ""}}, nil},
+		{"not a bool", httpmux.Params{{Key: "enabled", Value: "maybe"}}, nil},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			msg, err := dec(nil, tc.bag, nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			got := msg.(*sampleMsg).Enabled //nolint:forcetypeassert
+			switch {
+			case tc.want == nil && got != nil:
+				t.Fatalf("got %v, want nil", *got)
+			case tc.want != nil && got == nil:
+				t.Fatalf("got nil, want %v", *tc.want)
+			case tc.want != nil && *got != *tc.want:
+				t.Fatalf("got %v, want %v", *got, *tc.want)
+			}
+		})
+	}
+}
