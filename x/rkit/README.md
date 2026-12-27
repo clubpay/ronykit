@@ -112,7 +112,7 @@ Words split at case changes and digit boundaries. For example, `JSONData2` becom
 import "github.com/clubpay/ronykit/x/rkit/reflector"
 ```
 
-`reflector.Register(m, tags...)` caches a struct type's `Fields`. It creates one `FieldInfo` for each field, indexed by name or tag. Later lookups do not repeat reflection.
+`reflector.Register(m, tags...)` caches a struct type's `Fields`. It creates one `FieldInfo` for each field, indexed by name or tag. Later lookups do not repeat reflection. `Register` and `Load` are safe for concurrent use.
 
 `reflector.New()` returns a `Reflector`. `Load(m, tags...)` returns the `Reflected` view with `Obj()` and `ByTag(tag)`. Use `Get`, `GetString`, and `GetInt` to read one field.
 

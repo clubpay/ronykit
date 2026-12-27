@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	"sync"
 	"unsafe"
 )
 
 var (
-	registered          = map[reflect.Type]*Reflected{}
+	// registered maps a reflect.Type to its *Reflected. Register and Load run concurrently.
+	registered          sync.Map
 	errInvalidFieldType = func(s string) error { return fmt.Errorf("the field type does not match: %s", s) }
 )
 
