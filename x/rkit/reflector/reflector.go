@@ -25,8 +25,8 @@ func New() *Reflector {
 	}
 }
 
-// Register registers the message, then reflector will be much faster. You should call
-// it concurrently.
+// Register registers the message, then reflector will be much faster. It is safe to call
+// it concurrently with other Register and Load calls.
 func Register(m any, tags ...string) {
 	if m == nil {
 		return
@@ -42,7 +42,7 @@ func Register(m any, tags ...string) {
 	}
 
 	mType := mVal.Type()
-	registered[mType] = destruct(mType, tags...)
+	registered.Store(mType, destruct(mType, tags...))
 }
 
 func getValue(m any) (reflect.Value, error) {
@@ -133,19 +133,20 @@ func destruct(mType reflect.Type, tags ...string) *Reflected { //nolint:gocognit
 func (r *Reflector) Load(m any, tags ...string) *Reflected {
 	mType := reflect.Indirect(reflect.ValueOf(m)).Type()
 
-	cachedData := registered[mType]
+	if v, ok := registered.Load(mType); ok {
+		return v.(*Reflected) //nolint:forcetypeassert
+	}
+
+	r.cacheMtx.RLock()
+	cachedData := r.cache[mType]
+	r.cacheMtx.RUnlock()
+
 	if cachedData == nil {
-		r.cacheMtx.RLock()
-		cachedData = r.cache[mType]
-		r.cacheMtx.RUnlock()
+		cachedData = destruct(mType, tags...)
 
-		if cachedData == nil {
-			cachedData = destruct(mType, tags...)
-
-			r.cacheMtx.Lock()
-			r.cache[mType] = cachedData
-			r.cacheMtx.Unlock()
-		}
+		r.cacheMtx.Lock()
+		r.cache[mType] = cachedData
+		r.cacheMtx.Unlock()
 	}
 
 	return cachedData
