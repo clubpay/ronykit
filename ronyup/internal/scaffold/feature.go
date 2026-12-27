@@ -49,7 +49,7 @@ func setupFeature(ctx context.Context, req FeatureRequest, log Logger) error {
 		}
 	}
 
-	if err := validateModulePath(module); err != nil {
+	if err := validateWorkspaceModulePath(module); err != nil {
 		return err
 	}
 

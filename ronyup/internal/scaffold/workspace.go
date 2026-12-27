@@ -30,7 +30,7 @@ func setupWorkspace(ctx context.Context, req WorkspaceRequest, log Logger) error
 	}
 
 	req.Module = rkit.Coalesce(req.Module, "github.com/your/repo")
-	if err := validateModulePath(req.Module); err != nil {
+	if err := validateNewModulePath(req.Module); err != nil {
 		return err
 	}
 

@@ -52,7 +52,7 @@ func resolveBundleContext(reqStartDir, reqModule string, log Logger) (WorkspaceC
 		}
 	}
 
-	if err := validateModulePath(module); err != nil {
+	if err := validateWorkspaceModulePath(module); err != nil {
 		return WorkspaceContext{}, err
 	}
 

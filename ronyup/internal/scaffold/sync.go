@@ -90,7 +90,7 @@ func SyncWorkspace(req SyncRequest, log Logger) error {
 		}
 	}
 
-	if err := validateModulePath(module); err != nil {
+	if err := validateWorkspaceModulePath(module); err != nil {
 		return err
 	}
 
