@@ -151,7 +151,7 @@ func MigrateBundles(ctx context.Context, req MigrateBundlesRequest, log Logger) 
 		}
 	}
 
-	if err := validateModulePath(module); err != nil {
+	if err := validateWorkspaceModulePath(module); err != nil {
 		return err
 	}
 

@@ -62,8 +62,21 @@ func ValidateFeatureName(name string) error {
 	return nil
 }
 
-func validateModulePath(modulePath string) error {
+// validateNewModulePath checks the module path of a workspace that ronyup
+// creates. It must be fetchable, so its first element needs a dot.
+func validateNewModulePath(modulePath string) error {
 	if err := module.CheckPath(modulePath); err != nil {
+		return fmt.Errorf("invalid Go module path %q: %w", modulePath, err)
+	}
+
+	return nil
+}
+
+// validateWorkspaceModulePath checks the module path of an existing workspace.
+// Its modules can be local only (go.work and replace directives), so a first
+// element without a dot is valid.
+func validateWorkspaceModulePath(modulePath string) error {
+	if err := module.CheckImportPath(modulePath); err != nil {
 		return fmt.Errorf("invalid Go module path %q: %w", modulePath, err)
 	}
 
